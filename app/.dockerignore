@@ -1,0 +1,18 @@
+# Whitelist mode - ignore everything first
+*
+
+# Allow necessary files for production build
+!CHANGELOG.md
+!README.md
+!SECURITY.md
+!LICENSE
+!package.json
+!package-lock.json
+!next.config.ts
+!next.config.js
+!public
+!public/**/*
+!.next
+!.next/**/*
+!Dockerfile
+!.dockerignore

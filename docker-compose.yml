@@ -1,0 +1,82 @@
+services:
+  # ==============================
+  # PostgreSQL Database
+  # ==============================
+  postgres:
+    image: docker.arvancloud.ir/postgres:15
+    container_name: bargh_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: ${DB_NAME:-bargh}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    restart: always
+
+  # ==============================
+  # Backend API (Spring Boot)
+  # ==============================
+  backend:
+    build:
+      context: ./SpringBoot
+      dockerfile: Dockerfile
+    container_name: bargh_api
+    environment:
+      # Database Configuration
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-bargh}
+      DB_USERNAME: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      # JWT Security (Generate with: openssl rand -base64 64)
+      JWT_SECRET: ${JWT_SECRET:-2Qw1Qk5vQ2p6b3J4bGd2d2h5b2J6d3J4bGd2d2h5b2J6d3J4bGd2d2h5b2J6d3J4bGd2d2h5b2J6d3J4bGd2d2h5b2J6d3J4bGQ=}
+      # IDPay Configuration
+      IDPAY_API_KEY: ${IDPAY_API_KEY:-test-api-key}
+      IDPAY_CALLBACK_URL: ${IDPAY_CALLBACK_URL:-http://185.239.3.185/api/payments/callback}
+      # Najva SMS (Optional - use defaults if not set)
+      NAJVA_SMS_API_KEY: ${NAJVA_SMS_API_KEY:-not-configured}
+      NAJVA_SMS_SENDER: ${NAJVA_SMS_SENDER:-10002425260000}
+      NAJVA_SMS_TEMPLATE: ${NAJVA_SMS_TEMPLATE:-otpverify}
+      # Najva Push (Optional - use defaults if not set)
+      NAJVA_PUSH_TOKEN: ${NAJVA_PUSH_TOKEN:-not-configured}
+      NAJVA_PUSH_API_KEY: ${NAJVA_PUSH_API_KEY:-not-configured}
+      NAJVA_WEBSITE_ID: ${NAJVA_WEBSITE_ID:-mamahmoodabadi.ir}
+      # Admin
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+    depends_on:
+      - postgres
+    ports:
+      - "8080:8080"
+    networks:
+      - app-network
+    restart: always
+
+  # ==============================
+  # Frontend (Next.js)
+  # ==============================
+  frontend:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: bargh_web
+    environment:
+      NEXT_PUBLIC_API_URL: http://185.239.3.185:8080/api # Browser-side access
+      API_URL_INTERNAL: http://backend:8080/api      # Server-side access (if applicable)
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+    restart: always
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
